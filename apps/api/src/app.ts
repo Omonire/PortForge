@@ -5,6 +5,8 @@ import { config, usingAiKey } from "./config.js";
 import { hashPassword, requireAdmin, requireAuth, signToken, verifyPassword } from "./security/auth.js";
 import { decryptSecret, encryptSecret } from "./security/crypto.js";
 import { newId, now, store } from "./db/store.js";
+import { storageKind } from "./db/store.js";
+import type { PgStore } from "./db/pgStore.js";
 import { analyzeRepository } from "./github/intelligence.js";
 import { exchangeCodeForToken, fetchAuthenticatedUsername, fetchLanguages, fetchReadme, fetchReleases, fetchUserRepos, type RemoteRepo } from "./github/client.js";
 import { embed, runAgent } from "./ai/agent.js";
@@ -38,6 +40,36 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 const fail = (res: Response, err: unknown, status = 400) =>
   res.status(status).json({ error: err instanceof Error ? err.message : "Request failed" });
+
+// Postgres adapter (active when DATABASE_URL is set): portfolio files are
+// persisted in the database so previews survive serverless cold starts.
+// Without it, files live on disk under config.dataDir (local dev).
+const pgStore = storageKind === "postgresql" ? (store as unknown as PgStore) : null;
+
+async function persistFiles(userId: string, portfolioId: string, files: { path: string; content: string }[]): Promise<void> {
+  if (!pgStore) return;
+  for (const f of files) await pgStore.putFile(userId, portfolioId, f.path, f.content);
+}
+
+async function readPortfolioFiles(userId: string, portfolioId: string): Promise<{ path: string; content: string }[]> {
+  if (pgStore) {
+    const dbFiles = await pgStore.listFiles(userId, portfolioId);
+    if (dbFiles.length) return dbFiles;
+  }
+  return listFiles(portfolioDir(userId, portfolioId));
+}
+
+// Wait for the Postgres adapter to finish its initial load before serving
+// data routes (no-op for the file store, which is ready immediately).
+app.use(async (req: Request, res: Response, next: NextFunction) => {
+  if (req.path === "/api/health") { next(); return; }
+  try {
+    await store.ready();
+    next();
+  } catch (e) {
+    res.status(503).json({ error: `Storage unavailable: ${e instanceof Error ? e.message : "unknown error"}` });
+  }
+});
 
 const publicUser = (u: (typeof store.db.users)[number]) => ({ id: u.id, email: u.email, name: u.name, role: u.role, createdAt: u.createdAt });
 
@@ -102,7 +134,8 @@ async function syncGithub(userId: string, username: string, token: string | null
 app.get("/api/health", (_req, res) => {
   res.json({
     ok: true, service: "portforge-api", version: "0.1.0", time: now(),
-    storage: config.databaseUrl ? "postgresql (Prisma schema ready; local adapter active until migrated)" : "local-file-store",
+    storage: storageKind,
+    persistent: storageKind === "postgresql",
     ai: usingAiKey ? { provider: "openai-compatible", model: config.ai.model } : { provider: "local-template", note: "Set OPENAI_API_KEY for LLM generation" },
     githubOAuth: Boolean(config.github.clientId),
   });
@@ -305,6 +338,7 @@ app.post("/api/portfolios", requireAuth, async (req, res) => {
     const result = await runAgent({ userId: uid, userName: user.name, projects: effectiveProjects, evidence, instruction: instruction || "Create a professional portfolio focused on my engineering work." });
     const dir = portfolioDir(uid, portfolio.id);
     writeFiles(dir, result.files);
+    await persistFiles(uid, portfolio.id, result.files);
     const build = validateBuild(uid, portfolio.id);
     portfolio.status = build.status === "succeeded" ? "ready" : "build_failed";
     portfolio.updatedAt = now();
@@ -317,26 +351,27 @@ app.post("/api/portfolios", requireAuth, async (req, res) => {
   } catch (e) { fail(res, e); }
 });
 
-app.get("/api/portfolios/:id", requireAuth, (req, res) => {
+app.get("/api/portfolios/:id", requireAuth, async (req, res) => {
   const p = store.db.portfolios.find((x) => x.id === req.params.id && x.userId === req.auth!.id);
   if (!p) { res.status(404).json({ error: "Portfolio not found" }); return; }
-  res.json({ portfolio: p, files: listFiles(portfolioDir(req.auth!.id, p.id)) });
+  res.json({ portfolio: p, files: await readPortfolioFiles(req.auth!.id, p.id) });
 });
 
-app.get("/api/portfolios/:id/files", requireAuth, (req, res) => {
+app.get("/api/portfolios/:id/files", requireAuth, async (req, res) => {
   const p = store.db.portfolios.find((x) => x.id === req.params.id && x.userId === req.auth!.id);
   if (!p) { res.status(404).json({ error: "Portfolio not found" }); return; }
-  res.json({ files: listFiles(portfolioDir(req.auth!.id, p.id)) });
+  res.json({ files: await readPortfolioFiles(req.auth!.id, p.id) });
 });
 
 const saveFileSchema = z.object({ path: z.string().min(1).max(300), content: z.string().max(500_000) });
-app.put("/api/portfolios/:id/files", requireAuth, (req, res) => {
+app.put("/api/portfolios/:id/files", requireAuth, async (req, res) => {
   try {
     const p = store.db.portfolios.find((x) => x.id === req.params.id && x.userId === req.auth!.id);
     if (!p) { res.status(404).json({ error: "Portfolio not found" }); return; }
     const { path, content } = saveFileSchema.parse(req.body);
     if (path.includes("..") || path.startsWith("/")) { res.status(400).json({ error: "Invalid file path" }); return; }
     writeFiles(portfolioDir(req.auth!.id, p.id), [{ path, content }]);
+    await persistFiles(req.auth!.id, p.id, [{ path, content }]);
     res.json({ ok: true, path });
   } catch (e) { fail(res, e); }
 });
@@ -349,9 +384,10 @@ app.post("/api/portfolios/:id/edit", requireAuth, async (req, res) => {
     if (!p) { res.status(404).json({ error: "Portfolio not found" }); return; }
     const user = store.db.users.find((u) => u.id === uid)!;
     const dir = portfolioDir(uid, p.id);
-    const existing = listFiles(dir);
+    const existing = await readPortfolioFiles(uid, p.id);
     const result = await runAgent({ userId: uid, userName: user.name, projects: store.db.projects.filter((x) => x.userId === uid), evidence: store.db.evidence.filter((e) => e.userId === uid), instruction, existingFiles: existing });
     writeFiles(dir, result.files);
+    await persistFiles(uid, p.id, result.files);
     const build = validateBuild(uid, p.id);
     p.currentVersion += 1;
     p.status = build.status === "succeeded" ? "ready" : "build_failed";
@@ -399,8 +435,25 @@ app.get("/api/portfolios/:id/builds", requireAuth, (req, res) => {
 
 // Static preview of generated portfolio files (no script execution by the API server itself;
 // the browser renders static HTML/CSS/JS as a normal website would).
-app.get("/preview/:userId/:portfolioId/*", (req, res) => {
+app.get("/preview/:userId/:portfolioId/*", async (req, res) => {
   const rel = (req.params as any)[0] as string | undefined;
+  // Postgres-backed deployments: serve from the database (survives cold starts).
+  if (pgStore) {
+    const wanted = rel && rel.length ? rel : "index.html";
+    const files = await pgStore.listFiles(req.params.userId, req.params.portfolioId);
+    const hit = files.find((f) => f.path === wanted) ?? files.find((f) => f.path === "index.html" && wanted === "index.html");
+    if (hit) {
+      const type = hit.path.endsWith(".html") ? "text/html; charset=utf-8"
+        : hit.path.endsWith(".css") ? "text/css; charset=utf-8"
+        : hit.path.endsWith(".js") ? "text/javascript; charset=utf-8"
+        : "application/octet-stream";
+      res.setHeader("Content-Type", type);
+      res.status(200).send(hit.content);
+      return;
+    }
+    res.status(404).send("Preview file not found — build the portfolio first.");
+    return;
+  }
   const dir = portfolioDir(req.params.userId, req.params.portfolioId);
   const target = safeJoin(dir, rel && rel.length ? rel : "index.html");
   if (!existsSync(target)) { res.status(404).send("Preview file not found — build the portfolio first."); return; }

@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api, setToken } from "@/lib/api";
+import { Alert, Field, Logo, btnPrimary, inputCls } from "@/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -23,17 +24,22 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <form onSubmit={submit} className="w-full max-w-sm rounded-2xl border border-line bg-white p-8 shadow-sm">
-        <p className="text-lg font-bold text-ink">Port<span className="text-primary">Forge</span></p>
-        <h1 className="mt-2 text-2xl font-bold text-ink">Welcome back</h1>
-        {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-        <label className="mt-5 block text-sm font-medium text-ink">Email</label>
-        <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-lg border border-line px-3 py-2" autoComplete="email" />
-        <label className="mt-4 block text-sm font-medium text-ink">Password</label>
-        <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-lg border border-line px-3 py-2" autoComplete="current-password" />
-        <button disabled={busy} className="mt-6 w-full rounded-lg bg-primary py-2.5 font-semibold text-white hover:bg-deep disabled:opacity-60">{busy ? "Logging in…" : "Log in"}</button>
-        <p className="mt-4 text-center text-sm text-muted">New here? <Link href="/register" className="font-semibold text-primary">Create an account</Link></p>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-base px-4 py-12 font-sans text-white antialiased">
+      <div aria-hidden="true" className="blueprint absolute inset-0" />
+      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 h-[320px] w-[560px] -translate-x-1/2 rounded-full bg-white/[0.06] blur-3xl" />
+      <form onSubmit={submit} className="relative w-full max-w-sm rounded-lg border border-vline bg-panel p-8">
+        <Link href="/" aria-label="Back to PortForge home"><Logo /></Link>
+        <h1 className="mt-6 text-2xl font-semibold tracking-tight text-white">Welcome back</h1>
+        <p className="mt-1 text-sm text-vgray">Log in to your PortForge workspace.</p>
+        {error && <Alert kind="error">{error}</Alert>}
+        <Field label="Email">
+          <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} autoComplete="email" placeholder="you@example.com" />
+        </Field>
+        <Field label="Password">
+          <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className={inputCls} autoComplete="current-password" placeholder="••••••••" />
+        </Field>
+        <button disabled={busy} className={`mt-6 w-full ${btnPrimary}`}>{busy ? "Logging in…" : "Log in"}</button>
+        <p className="mt-4 text-center text-sm text-vgray">New here? <Link href="/register" className="font-medium text-white underline underline-offset-4 hover:text-vgray2">Create an account</Link></p>
       </form>
     </main>
   );

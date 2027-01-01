@@ -56,3 +56,11 @@ Two committed automations deploy API + Web **in parallel** and keep them connect
 **Option B — Local CLI (one command deploys both):** after `npm i -g vercel`, `vercel login`, and `vercel link` in each app folder, run `./scripts/deploy-vercel.sh` — it deploys both services concurrently and prints both live URLs. Use `./scripts/deploy-vercel.sh preview` for preview deployments.
 
 Connection model: the browser only talks to the web origin. `apps/web/vercel.json` rewrites `/api/*` and `/preview/*` to `https://portforge-api.vercel.app`, and the web app's API client resolves the API base as explicit `NEXT_PUBLIC_API_URL` → same-origin on `*.vercel.app` → `http://localhost:4000` locally, so the two services stay connected with no per-deploy URL juggling. If you rename the API project, update the rewrite destination in `apps/web/vercel.json`.
+
+## Persistence (Postgres)
+
+Set `DATABASE_URL` on the **API** project (free Neon/Supabase connection
+string) to switch the API from the ephemeral local file store to Postgres.
+Without it, data resets on cold starts/redeploys. Verify via
+`/api/health` → `"storage":"postgresql","persistent":true`.
+Full details: docs/DATABASE.md.

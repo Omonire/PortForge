@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import { PageHeader, Panel, Alert, Loading, inputCls, btnPrimary, btnGhost, btnDanger, Badge } from "@/components/ui";
 
 export default function GithubPage() {
   const [status, setStatus] = useState<any>(null);
@@ -20,51 +21,53 @@ export default function GithubPage() {
     finally { setBusy(false); }
   }
 
-  if (!status) return <p className="text-muted">Loading connection status…</p>;
+  if (!status) return <Loading>Loading connection status…</Loading>;
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-3xl font-bold text-ink">Connected accounts</h1>
-      <p className="mt-2 text-muted">GitHub is PortForge's first integration. Tokens are encrypted at rest and never shown in your browser.</p>
-      {msg && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{msg}</p>}
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
+      <PageHeader title="Connected accounts">GitHub is PortForge's first integration. Tokens are encrypted at rest and never shown in your browser.</PageHeader>
+      {msg && <Alert kind="success">{msg}</Alert>}
+      {error && <Alert kind="error">{error}</Alert>}
 
-      <section className="mt-6 rounded-2xl border border-line bg-white p-6">
-        <h2 className="font-bold text-ink">GitHub status</h2>
+      <Panel className="mt-6 p-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-semibold text-white">GitHub status</h2>
+          <Badge tone={status.connected ? "green" : "amber"}>{status.connected ? "connected" : "not connected"}</Badge>
+        </div>
         {status.connected ? (
-          <div className="mt-2 text-sm text-muted">
-            <p>Connected as <strong className="text-ink">@{status.username}</strong></p>
-            <p className="mt-1">Last synced: {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString() : "never"}</p>
-            <div className="mt-4 flex gap-2">
-              <button disabled={busy} onClick={() => run(() => api("/api/github/sync", { method: "POST" }), "Synced")} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-deep disabled:opacity-60">Sync repositories</button>
-              <button disabled={busy} onClick={() => run(() => api("/api/github/disconnect", { method: "POST" }), "Disconnected")} className="rounded-lg border border-line px-4 py-2 text-sm font-semibold text-ink hover:border-red-400">Disconnect</button>
+          <div className="mt-3 text-sm text-vgray">
+            <p>Connected as <strong className="font-mono text-white">@{status.username}</strong></p>
+            <p className="mt-1.5 font-mono text-xs">last_synced: {status.lastSyncedAt ? new Date(status.lastSyncedAt).toLocaleString() : "never"}</p>
+            <div className="mt-5 flex flex-wrap gap-2">
+              <button disabled={busy} onClick={() => run(() => api("/api/github/sync", { method: "POST" }), "Synced")} className={btnPrimary}>Sync repositories</button>
+              <button disabled={busy} onClick={() => run(() => api("/api/github/disconnect", { method: "POST" }), "Disconnected")} className={btnDanger}>Disconnect</button>
             </div>
           </div>
         ) : (
-          <p className="mt-2 text-sm text-muted">Not connected yet. Choose a method below — both are real GitHub API connections.</p>
+          <p className="mt-2 text-sm leading-relaxed text-vgray">Not connected yet. Choose a method below — both are real GitHub API connections.</p>
         )}
-      </section>
+      </Panel>
 
-      <section className="mt-4 rounded-2xl border border-line bg-white p-6">
-        <h2 className="font-bold text-ink">Connect by GitHub username (public repositories)</h2>
-        <p className="mt-1 text-sm text-muted">Instant, no credentials. Only public repositories are discoverable this way.</p>
-        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api("/api/github/connect-username", { method: "POST", body: JSON.stringify({ username }) }), "Connected"); }}>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="your-github-username" className="w-full rounded-lg border border-line px-3 py-2" aria-label="GitHub username" />
-          <button disabled={busy} className="whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-deep disabled:opacity-60">Connect</button>
+      <Panel className="mt-4 p-6">
+        <h2 className="font-semibold text-white">Connect by GitHub username</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-vgray">Instant, no credentials. Only public repositories are discoverable this way.</p>
+        <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); run(() => api("/api/github/connect-username", { method: "POST", body: JSON.stringify({ username }) }), "Connected"); }}>
+          <input value={username} onChange={(e) => setUsername(e.target.value)} required placeholder="your-github-username" className={`${inputCls} mt-0`} aria-label="GitHub username" />
+          <button disabled={busy} className={`${btnPrimary} whitespace-nowrap`}>Connect</button>
         </form>
-      </section>
+      </Panel>
 
-      <section className="mt-4 rounded-2xl border border-line bg-white p-6">
-        <h2 className="font-bold text-ink">Connect with a personal access token</h2>
-        <p className="mt-1 text-sm text-muted">Create a fine-grained token with read-only repository access at github.com/settings/tokens. It is encrypted server-side (AES-256-GCM) and used only for your syncs.</p>
-        <form className="mt-3 flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => api("/api/github/connect-token", { method: "POST", body: JSON.stringify({ token }) }), "Connected"); }}>
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} required placeholder="ghp_… or github_pat_…" className="w-full rounded-lg border border-line px-3 py-2 font-mono text-sm" aria-label="GitHub personal access token" autoComplete="off" />
-          <button disabled={busy} className="whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-deep disabled:opacity-60">Connect</button>
+      <Panel className="mt-4 p-6">
+        <h2 className="font-semibold text-white">Connect with a personal access token</h2>
+        <p className="mt-1.5 text-sm leading-relaxed text-vgray">Create a fine-grained token with read-only repository access at github.com/settings/tokens. It is encrypted server-side (AES-256-GCM) and used only for your syncs.</p>
+        <form className="mt-4 flex flex-col gap-2 sm:flex-row" onSubmit={(e) => { e.preventDefault(); run(() => api("/api/github/connect-token", { method: "POST", body: JSON.stringify({ token }) }), "Connected"); }}>
+          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} required placeholder="ghp_… or github_pat_…" className={`${inputCls} mt-0 font-mono`} aria-label="GitHub personal access token" autoComplete="off" />
+          <button disabled={busy} className={`${btnPrimary} whitespace-nowrap`}>Connect</button>
         </form>
         {status.oauthConfigured && status.oauthUrl && (
-          <p className="mt-4 text-sm text-muted">OAuth app is configured on this server. <a className="font-semibold text-primary" href={status.oauthUrl}>Authorise with GitHub OAuth</a> (beta servers without OAuth credentials use the methods above).</p>
+          <p className="mt-4 text-sm text-vgray">OAuth app is configured on this server. <a className="font-medium text-white underline underline-offset-4" href={status.oauthUrl}>Authorise with GitHub OAuth</a> (beta servers without OAuth credentials use the methods above).</p>
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

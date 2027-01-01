@@ -3,10 +3,13 @@ import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { api } from "@/lib/api";
+import { PageHeader, Panel, Alert, Loading, inputCls, btnPrimary, Badge } from "@/components/ui";
 
-const MonacoEditor = dynamic(() => import("@monaco-editor/react"), { ssr: false, loading: () => <p className="p-4 text-muted">Loading code editor…</p> });
+const MonacoEditor = dynamic(() => import("@monaco-editor/react"), { ssr: false, loading: () => <p className="p-4 text-sm text-vgray">Loading code editor…</p> });
 
 const langFor = (p: string) => (p.endsWith(".html") ? "html" : p.endsWith(".css") ? "css" : p.endsWith(".js") ? "javascript" : "plaintext");
+
+const selectCls = "mt-1.5 w-full rounded-md border border-vline bg-black px-3 py-2.5 text-sm text-white outline-none focus:border-vgray";
 
 export default function EditorPage() {
   const [portfolios, setPortfolios] = useState<any[] | null>(null);
@@ -64,51 +67,50 @@ export default function EditorPage() {
     finally { setBusy(false); }
   }
 
-  if (!portfolios) return <p className="text-muted">Loading editor…</p>;
+  if (!portfolios) return <Loading>Loading editor…</Loading>;
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-ink">Portfolio editor</h1>
-      <p className="mt-2 text-muted">Generate a portfolio from your selected repositories, then inspect and edit the real source files.</p>
-      {msg && <p className="mt-4 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">{msg}</p>}
-      {error && <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">{error}</p>}
+      <PageHeader title="Portfolio editor">Generate a portfolio from your selected repositories, then inspect and edit the real source files.</PageHeader>
+      {msg && <Alert kind="success">{msg}</Alert>}
+      {error && <Alert kind="error">{error}</Alert>}
 
-      <section className="mt-6 rounded-2xl border border-line bg-white p-6">
-        <h2 className="font-bold text-ink">Generate a portfolio</h2>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          <input value={name} onChange={(e) => setName(e.target.value)} className="rounded-lg border border-line px-3 py-2" placeholder="Portfolio name" aria-label="Portfolio name" />
-          <input value={instruction} onChange={(e) => setInstruction(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2" placeholder='e.g. "Create a professional portfolio focused on my backend work"' aria-label="Generation instruction" />
-          <button disabled={busy} onClick={generate} className="whitespace-nowrap rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-deep disabled:opacity-60">{busy ? "Generating…" : "Generate"}</button>
+      <Panel className="mt-6 p-6">
+        <h2 className="font-semibold text-white">Generate a portfolio</h2>
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input value={name} onChange={(e) => setName(e.target.value)} className={`${inputCls} mt-0 sm:max-w-[220px]`} placeholder="Portfolio name" aria-label="Portfolio name" />
+          <input value={instruction} onChange={(e) => setInstruction(e.target.value)} className={`${inputCls} mt-0`} placeholder='e.g. "Create a professional portfolio focused on my backend work"' aria-label="Generation instruction" />
+          <button disabled={busy} onClick={generate} className={`${btnPrimary} whitespace-nowrap`}>{busy ? "Generating…" : "Generate"}</button>
         </div>
-        <p className="mt-2 text-xs text-muted">Uses selected repositories (or all analysed projects). Without an AI provider key on the server, the clearly-labelled local generator runs.</p>
-      </section>
+        <p className="mt-3 text-xs leading-relaxed text-vgray">Uses selected repositories (or all analysed projects). Without an AI provider key on the server, the clearly-labelled local generator runs.</p>
+      </Panel>
 
       {portfolios.length === 0 ? (
-        <p className="mt-6 rounded-2xl border border-line bg-white p-6 text-sm text-muted">No portfolios yet — generate one above. Tip: <Link className="font-semibold text-primary" href="/dashboard/repositories">select repositories first</Link> for evidence-backed content.</p>
+        <Panel className="mt-4 p-6 text-sm text-vgray">No portfolios yet — generate one above. Tip: <Link className="font-medium text-white underline underline-offset-4" href="/dashboard/repositories">select repositories first</Link> for evidence-backed content.</Panel>
       ) : (
-        <section className="mt-4 grid gap-4 lg:grid-cols-[220px_1fr]">
-          <div className="rounded-2xl border border-line bg-white p-4">
-            <label className="text-xs font-semibold uppercase tracking-wide text-muted" htmlFor="portfolio-select">Portfolio</label>
-            <select id="portfolio-select" value={activeId ?? ""} onChange={(e) => setActiveId(e.target.value)} className="mt-1 w-full rounded-lg border border-line px-2 py-2 text-sm">
+        <section className="mt-4 grid gap-4 lg:grid-cols-[240px_1fr]">
+          <Panel className="p-4">
+            <label className="font-mono text-xs uppercase tracking-widest text-vgray" htmlFor="portfolio-select">Portfolio</label>
+            <select id="portfolio-select" value={activeId ?? ""} onChange={(e) => setActiveId(e.target.value)} className={selectCls}>
               {portfolios.map((p) => <option key={p.id} value={p.id}>{p.name} (v{p.currentVersion})</option>)}
             </select>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Files</p>
-            <ul className="mt-1 space-y-1">
+            <p className="mt-5 font-mono text-xs uppercase tracking-widest text-vgray">Files</p>
+            <ul className="mt-2 space-y-0.5">
               {files.map((f) => (
-                <li key={f.path}><button onClick={() => selectFile(f.path)} className={`w-full rounded-lg px-2 py-1.5 text-left font-mono text-xs ${selected === f.path ? "bg-sky text-deep" : "text-muted hover:bg-canvas"}`}>{f.path}</button></li>
+                <li key={f.path}><button onClick={() => selectFile(f.path)} className={`w-full rounded-md px-2.5 py-1.5 text-left font-mono text-xs transition ${selected === f.path ? "bg-white text-black" : "text-vgray hover:bg-panel2 hover:text-white"}`}>{f.path}</button></li>
               ))}
             </ul>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted">Versions</p>
-            <ul className="mt-1 space-y-1 text-xs text-muted">
-              {versions.map((v) => <li key={v.id}>v{v.version} — {v.label || "Snapshot"} <span className="text-muted/70">({new Date(v.createdAt).toLocaleString()})</span></li>)}
+            <p className="mt-5 font-mono text-xs uppercase tracking-widest text-vgray">Versions</p>
+            <ul className="mt-2 space-y-1.5 text-xs text-vgray">
+              {versions.map((v) => <li key={v.id}>v{v.version} — {v.label || "Snapshot"} <span className="font-mono">({new Date(v.createdAt).toLocaleString()})</span></li>)}
             </ul>
-          </div>
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
-            <div className="flex items-center justify-between border-b border-line px-4 py-2">
-              <span className="font-mono text-xs text-muted">{selected}{dirty ? " · unsaved changes" : ""}</span>
-              <button disabled={busy || !dirty} onClick={save} className="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-deep disabled:opacity-50">Save file</button>
+          </Panel>
+          <div className="overflow-hidden rounded-lg border border-vline bg-panel">
+            <div className="flex items-center justify-between gap-3 border-b border-vline px-4 py-2.5">
+              <span className="flex items-center gap-2 font-mono text-xs text-vgray">{selected}{dirty && <Badge tone="amber">unsaved</Badge>}</span>
+              <button disabled={busy || !dirty} onClick={save} className={`${btnPrimary} px-3 py-1.5 text-xs`}>Save file</button>
             </div>
-            <MonacoEditor height="480px" language={langFor(selected)} value={draft} onChange={(v) => { setDraft(v ?? ""); setDirty(true); }} options={{ minimap: { enabled: false }, fontSize: 13, automaticLayout: true }} />
+            <MonacoEditor height="480px" theme="vs-dark" language={langFor(selected)} value={draft} onChange={(v) => { setDraft(v ?? ""); setDirty(true); }} options={{ minimap: { enabled: false }, fontSize: 13, automaticLayout: true }} />
           </div>
         </section>
       )}
