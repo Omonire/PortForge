@@ -18,9 +18,12 @@ export const config = {
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
   jwtSecret: process.env.JWT_SECRET ?? "dev-only-change-me-at-least-32-chars-long!!",
   encryptionKey: process.env.ENCRYPTION_KEY ?? "dev-only-change-me",
+  // Vercel functions: filesystem is ephemeral except /tmp — use it there.
   dataDir: process.env.PORTFORGE_DATA_DIR
     ? resolve(process.cwd(), process.env.PORTFORGE_DATA_DIR)
-    : resolve(process.cwd(), "data"),
+    : process.env.VERCEL
+      ? "/tmp/portforge-data"
+      : resolve(process.cwd(), "data"),
   databaseUrl: process.env.DATABASE_URL ?? "",
   redisUrl: process.env.REDIS_URL ?? "",
   github: {

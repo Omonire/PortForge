@@ -12,7 +12,17 @@ import { listFiles, portfolioDir, safeJoin, validateBuild, writeFiles } from "./
 import { existsSync } from "node:fs";
 
 const app = express();
-app.use(cors({ origin: config.webOrigin, credentials: true }));
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (origin === config.webOrigin) return cb(null, true);
+    // Vercel preview deployments for this project
+    if (/^https:\/\/portforge(-[a-z0-9-]+)?\.vercel\.app$/.test(origin)) return cb(null, true);
+    if (process.env.NODE_ENV === "development") return cb(null, true);
+    return cb(new Error(`CORS blocked for origin ${origin}`));
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: "2mb" }));
 
 // Simple in-memory rate limiter (per IP) — swap for Redis-backed limiter in production.

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npm install --prefix ../..",
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/preview/(.*)", "destination": "/api/index" }
+  ],
+  "functions": {
+    "api/index.ts": { "maxDuration": 60 }
+  }
+}
