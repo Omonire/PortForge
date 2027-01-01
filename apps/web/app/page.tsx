@@ -1,5 +1,4 @@
 import Link from "next/link";
-import Image from "next/image";
 
 const steps = [
   { n: "01", title: "Connect GitHub", body: "Authorise PortForge to read your repositories. Public-repo mode works instantly; a token unlocks private repos you own." },
@@ -64,20 +63,26 @@ export default function Home() {
             </div>
 
             <div className="relative">
-              <Image
-                src="/hero-3d.jpg"
-                alt="A developer beside a floating portfolio website with code and verified-evidence cards"
-                width={960}
-                height={720}
-                priority
-                className="h-auto w-full"
-              />
+              <div className="overflow-hidden rounded-[2rem] shadow-2xl shadow-primary/10 ring-1 ring-line">
+                <video
+                  className="aspect-[16/9] h-auto w-full object-cover"
+                  autoPlay
+                  muted
+                  loop
+                  playsInline
+                  poster="/hero-poster.jpg"
+                  aria-label="3D animation of a developer beside a floating portfolio website with code and verified-evidence cards"
+                >
+                  <source src="/hero-3d.webm" type="video/webm" />
+                  <source src="/hero-3d.mp4" type="video/mp4" />
+                </video>
+              </div>
               {/* Floating proof cards over the illustration */}
-              <div className="absolute -left-2 top-8 hidden rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:block lg:-left-6">
+              <div className="hero-float absolute -left-2 top-8 hidden rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:block lg:-left-6">
                 <p className="flex items-center gap-1.5 text-xs font-bold text-ink"><span className="text-success" aria-hidden="true">✓</span> Verified fact</p>
                 <p className="mt-0.5 text-xs text-muted">“42 GitHub stars” — from repo metadata</p>
               </div>
-              <div className="absolute -right-2 bottom-10 hidden rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:block lg:-right-4">
+              <div className="hero-float-late absolute -right-2 bottom-10 hidden rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-lg backdrop-blur sm:block lg:-right-4">
                 <p className="text-xs font-bold text-ink">Build succeeded</p>
                 <p className="mt-0.5 font-mono text-[11px] text-muted">index.html · styles.css · script.js</p>
               </div>
