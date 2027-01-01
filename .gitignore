@@ -1,0 +1,11 @@
+node_modules/
+.next/
+dist/
+data/
+.env
+.env.local
+*.log
+coverage/
+apps/api/data/
+apps/web/.next/
+.DS_Store

@@ -1,0 +1,17 @@
+{
+  "name": "portforge",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PortForge — AI-powered portfolio engineering platform (free beta MVP)",
+  "workspaces": ["apps/api", "apps/web"],
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@portforge/api",
+    "dev:web": "npm run dev --workspace=@portforge/web",
+    "build": "npm run build --workspace=@portforge/api && npm run build --workspace=@portforge/web",
+    "test": "npm run test --workspace=@portforge/api",
+    "typecheck": "npm run typecheck --workspace=@portforge/api && npm run typecheck --workspace=@portforge/web",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}

@@ -1,0 +1,189 @@
+// PortForge production database schema (PostgreSQL + pgvector).
+// Local zero-config development uses the file-store adapter in src/db/store.ts,
+// which implements the same domain entities. See docs/DATABASE.md.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EvidenceKind {
+  VERIFIED_FACT
+  AI_INTERPRETATION
+  USER_PROVIDED
+  UNVERIFIED_ASSUMPTION
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         String   @default("user")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  githubConnection GitHubConnection?
+  repositories     Repository[]
+  projects         Project[]
+  evidence         Evidence[]
+  portfolios       Portfolio[]
+  usageEvents      UsageEvent[]
+  auditLogs        AuditLog[]
+}
+
+model GitHubConnection {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  githubUsername  String
+  // AES-256-GCM encrypted at rest; never sent to the browser.
+  encryptedToken  String?
+  scopes          String   @default("")
+  connectedAt     DateTime @default(now())
+  lastSyncedAt    DateTime?
+}
+
+model Repository {
+  id            String   @id @default(cuid())
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  owner         String
+  name          String
+  fullName      String
+  description   String?
+  url           String
+  homepage      String?
+  isPrivate     Boolean  @default(false)
+  isSelected    Boolean  @default(false)
+  languages     Json     @default("{}")
+  stars         Int      @default(0)
+  forks         Int      @default(0)
+  pushedAt      DateTime?
+  analyzedAt    DateTime?
+  analysisJson  Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  projects Project[]
+
+  @@unique([userId, fullName])
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  repositoryId String?
+  repository   Repository? @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  name         String
+  summary      String   @default("")
+  technologies Json     @default("[]")
+  links        Json     @default("{}")
+  status       String   @default("draft")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  evidence Evidence[]
+  embeddings Embedding[]
+}
+
+model Evidence {
+  id        String       @id @default(cuid())
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String?
+  project   Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind      EvidenceKind
+  claim     String
+  source    String
+  confidence Float       @default(1)
+  metadata  Json         @default("{}")
+  createdAt DateTime     @default(now())
+}
+
+model Embedding {
+  id        String   @id @default(cuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  text      String
+  // vector(384) via pgvector; Prisma Unsupported type + raw SQL for similarity search.
+  vector    Unsupported("vector(384)")?
+  createdAt DateTime @default(now())
+}
+
+model Portfolio {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  theme       String   @default("professional-blue")
+  status      String   @default("draft")
+  currentVersion Int   @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions Version[]
+  builds   Build[]
+  aiRuns   AiRun[]
+}
+
+model Version {
+  id          String    @id @default(cuid())
+  portfolioId String
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  version     Int
+  label       String    @default("")
+  snapshotPath String
+  createdAt   DateTime  @default(now())
+
+  @@unique([portfolioId, version])
+}
+
+model Build {
+  id          String    @id @default(cuid())
+  portfolioId String
+  portfolio   Portfolio @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  status      String
+  logs        String    @default("")
+  durationMs  Int       @default(0)
+  createdAt   DateTime  @default(now())
+}
+
+model AiRun {
+  id          String    @id @default(cuid())
+  portfolioId String?
+  portfolio   Portfolio? @relation(fields: [portfolioId], references: [id], onDelete: Cascade)
+  userId      String
+  provider    String
+  model       String
+  prompt      String
+  summary     String    @default("")
+  promptTokens Int      @default(0)
+  completionTokens Int  @default(0)
+  estimatedCostUsd Float @default(0)
+  status      String    @default("completed")
+  createdAt   DateTime  @default(now())
+}
+
+model UsageEvent {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  quantity  Int      @default(1)
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  metadata  Json     @default("{}")
+  createdAt DateTime @default(now())
+}

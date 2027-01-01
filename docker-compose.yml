@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: portforge
+      POSTGRES_PASSWORD: portforge
+      POSTGRES_DB: portforge
+    ports:
+      - "5432:5432"
+    volumes:
+      - portforge-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portforge"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - portforge-redis:/data
+volumes:
+  portforge-pg:
+  portforge-redis:

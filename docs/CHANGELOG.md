@@ -1,0 +1,4 @@
+# Changelog
+
+## 0.1.0 — Free beta MVP (2027-01-01)
+Complete end-to-end product built from an empty repository: accounts and sessions, GitHub connection (username, token, OAuth-ready) with encrypted token storage, repository discovery and deterministic evidence extraction with provenance, provider-independent AI agent with structured-output validation and a labelled local fallback, real portfolio file generation with Monaco editing, natural-language edits, version history, isolated builds with logs, preview serving, beta publishing via preview URLs, usage metering with billing readiness, audit logging, full dashboard workspace, Prisma/PostgreSQL+pgvector schema with a zero-config local adapter, docker-compose for Postgres/Redis, Vitest suite (10 tests) and GitHub Actions CI. Verified live end-to-end against the real GitHub API via `scripts/smoke.mjs`.
