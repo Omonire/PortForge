@@ -1,59 +1,160 @@
 # PortForge
 
-**AI-powered portfolio engineering.** PortForge connects to a developer's GitHub, analyses their repositories, extracts *verifiable* engineering evidence, and generates a real, editable portfolio website — with an AI agent that edits the actual source files from natural-language requests.
+**Turn GitHub work into a verifiable developer portfolio.**
 
-> Core principle: **never fabricate experience.** Every generated factual claim traces to evidence (GitHub metadata, README, releases) or is explicitly labelled as an AI interpretation. If documentation is missing, PortForge says so instead of inventing a story.
+PortForge connects to a developer's GitHub account, analyses repositories, extracts evidence-backed engineering details, and generates an editable portfolio website. Its AI assistant can make changes to the actual portfolio source files from natural-language instructions.
 
-## Quick start (zero infrastructure)
+> **Trust principle:** PortForge must not invent experience, skills, metrics, or project outcomes. Factual claims should be traceable to repository evidence or clearly labelled as interpretation or user-provided information.
+
+## Product flow
+
+1. Create an account and connect GitHub.
+2. Discover public repositories by username, or connect with a read-only token for private repository access.
+3. Select repositories for analysis.
+4. Review project profiles, detected technologies, and evidence with provenance labels.
+5. Generate a portfolio and edit its HTML, CSS, and JavaScript in the editor or with the AI assistant.
+6. Build, preview, and publish the portfolio.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Web application | Next.js 14, React 18, TypeScript, Tailwind CSS |
+| API | Node.js, Express, TypeScript |
+| Validation | Zod |
+| Authentication | bcrypt password hashing, JWT sessions |
+| Data layer | Local file-store adapter; Prisma schema for PostgreSQL + pgvector |
+| AI | Provider-independent OpenAI-compatible API, with a labelled local-template fallback |
+| Editor | Monaco Editor |
+| Testing | Vitest |
+| Hosting | Vercel (separate API and web projects) |
+| CI | GitHub Actions |
+
+## Repository structure
+
+```text
+.
+├── apps/
+│   ├── api/                 # Express API and Vercel serverless entrypoint
+│   └── web/                 # Next.js dashboard
+├── docs/                    # Product, architecture, API, security and deployment docs
+├── scripts/                 # Smoke-test and project scripts
+├── .github/workflows/       # CI checks
+├── docker-compose.yml       # Local PostgreSQL/Redis services
+├── package.json             # npm workspaces and shared commands
+└── package-lock.json
+```
+
+## Requirements
+
+- Node.js 20 or newer (CI currently uses Node.js 22)
+- npm
+- Git
+
+## Run locally
+
+Install dependencies from the repository root:
 
 ```bash
-npm install
-cp .env.example .env        # sensible dev defaults are built in; edit secrets before any real deployment
-npm run dev:api             # http://localhost:4000  (health: /api/health)
-npm run dev:web             # http://localhost:3000
+npm ci
 ```
 
-Then register, open **Connected accounts**, and connect GitHub by username (public repos, instant) or by a read-only personal access token (unlocks your private repos). Select repositories → they are analysed into project profiles with sourced evidence → generate a portfolio → edit it in the built-in Monaco editor or via the AI assistant → preview → publish.
-
-### Verified end-to-end (smoke test)
+Create a local environment file:
 
 ```bash
-node scripts/smoke.mjs      # register → real GitHub discovery → analysis → generate → build → preview → edit → publish
+cp .env.example .env
 ```
 
-## What's implemented
+On Windows Command Prompt, use:
 
-- **Accounts & security** — registration/login with bcrypt password hashing, JWT sessions, protected routes, profile edit, account deletion (cascades all user data), AES-256-GCM encryption for stored GitHub tokens, per-IP rate limiting, CORS allow-list, Zod validation everywhere, audit log.
-- **GitHub intelligence** — OAuth token exchange support, username + token connection modes, repository discovery/sync, README/language/release analysis, framework detection, structured project profiles, evidence with provenance (`VERIFIED_FACT` / `AI_INTERPRETATION` / `USER_PROVIDED` / `UNVERIFIED_ASSUMPTION`), contradiction + missing-data reporting.
-- **Knowledge layer** — persistent project/evidence records with 384-dim embeddings and cosine retrieval (local adapter); PostgreSQL + pgvector schema (`apps/api/prisma/schema.prisma`) for production.
-- **AI agent** — provider-independent LLM abstraction (any OpenAI-compatible endpoint), structured-output validation with safe fallback, prompt versioning constants, token/cost tracking per run, timeouts, evidence-aware context retrieval. Without an API key it uses a clearly-labelled deterministic local generator — never silently pretending to be an LLM.
-- **Portfolio generation & editing** — generates real `index.html` / `styles.css` / `script.js` files per user (responsive, accessible, SEO meta), Monaco source editor with save, natural-language edits that modify actual files, version history.
-- **Isolated builds & preview** — builds validate in a child process with a scrubbed environment (no secrets), path-traversal guards, timeouts and build logs. Generated code never executes inside the API server.
-- **Publishing (beta)** — publishes the built portfolio via PortForge preview URLs after a successful build. `username.portforge.dev` requires buying the domain + DNS (documented, not faked).
-- **Dashboard** — overview, connected accounts, repositories, project intelligence (evidence viewer), portfolio editor, AI assistant, preview & publishing, usage metering, account settings. Real states everywhere: loading, empty, error, success.
-- **Usage metering** — AI runs, tokens, estimated cost, publish events; billing-ready schema, payments deliberately off in the free beta.
-- **Tests & CI** — Vitest unit + API integration tests (crypto, intelligence, agent, embeddings, auth, generation/build/preview), TypeScript strict, GitHub Actions CI.
-
-## Repository layout
-
-```
-apps/api    Express + TypeScript API (modular: security, db, github, ai, builds)
-apps/web    Next.js 14 + React + Tailwind dashboard (white/blue design system)
-docs/       PRD, architecture, design, API, database, security, deployment…
-scripts/    smoke.mjs — live end-to-end verification
-docker-compose.yml   PostgreSQL (pgvector) + Redis for production-like local runs
+```cmd
+copy .env.example .env
 ```
 
-## Documentation
+The project has development defaults for local use. Change the placeholder secrets before exposing the API publicly.
 
-See [docs/](docs/) — [PRD](docs/PRD.md) · [Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN.md) · [API](docs/API.md) · [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [Development](docs/DEVELOPMENT.md) · [Deployment](docs/DEPLOYMENT.md) · [Environment](docs/ENVIRONMENT.md) · [Implementation checklist](docs/IMPLEMENTATION.md) · [Changelog](docs/CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+Start the API and web app in separate terminals, from the repository root:
 
-## Honest limitations (beta)
+```bash
+npm run dev:api
+npm run dev:web
+```
 
-- Local dev uses a file-store adapter mirroring the Prisma schema; run Postgres via `docker compose up -d` and migrate with Prisma for production persistence at scale.
-- Without `OPENAI_API_KEY`, generation uses the local template provider (labelled in every run record).
-- GitHub OAuth callback completes via the dashboard token flow in this beta; full signed-state OAuth is documented in [docs/SECURITY.md](docs/SECURITY.md).
-- Version *restore* records history today; full snapshot storage lands with the PostgreSQL deployment.
-- `portforge.dev` subdomains need domain purchase + DNS — not claimed as ready.
+Local URLs:
 
-Licence: MIT.
+- Web dashboard: http://localhost:3000
+- API: http://localhost:4000
+- API health: http://localhost:4000/api/health
+
+## Useful commands
+
+Run these from the repository root:
+
+| Command | Purpose |
+|---|---|
+| `npm ci` | Install the exact dependencies in the lockfile |
+| `npm run dev:api` | Start the API in development mode |
+| `npm run dev:web` | Start the Next.js app |
+| `npm run typecheck` | Type-check API and web |
+| `npm test` | Run API tests with Vitest |
+| `npm run build` | Build API and web |
+| `npm run smoke` | Run the end-to-end smoke script (requires a running/configured environment) |
+
+## Environment configuration
+
+The complete variable reference is in [docs/ENVIRONMENT.md](docs/ENVIRONMENT.md). Start with `.env.example`.
+
+Important variables:
+
+| Variable | Used by | Notes |
+|---|---|---|
+| `JWT_SECRET` | API | Use a strong, unique production secret |
+| `ENCRYPTION_KEY` | API | Key material used to encrypt stored GitHub tokens |
+| `WEB_ORIGIN` | API | Exact public web origin allowed by CORS |
+| `DATABASE_URL` | API | PostgreSQL connection string |
+| `OPENAI_API_KEY` | API | Optional; without it, the labelled local-template provider is used |
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | API | Optional GitHub OAuth application credentials |
+| `NEXT_PUBLIC_API_URL` | Web | API base URL; the deployed web project currently uses the PortForge API domain |
+
+Never commit `.env`, production credentials, access tokens, or private keys.
+
+## CI and deployments
+
+GitHub Actions runs the repository checks on pushes to `main` and on pull requests:
+
+1. Install dependencies with `npm ci`.
+2. Type-check both workspaces.
+3. Run API tests.
+4. Build the API and web applications.
+
+Vercel Git integration handles deployment separately:
+
+- `apps/api` is the root directory for the `portforge-api` project.
+- `apps/web` is the root directory for the `portforge-web` project.
+- Pushes to `main` trigger production deployments; pull requests can receive Vercel preview deployments.
+
+This avoids running a second, competing production deployment from GitHub Actions. Configure Vercel Deployment Checks if production domain promotion must wait for the GitHub Actions checks to pass.
+
+### Production URLs
+
+- Web: https://portforge-web.vercel.app
+- API: https://portforge-api.vercel.app
+- API health: https://portforge-api.vercel.app/api/health
+
+## Current beta limitations
+
+- **Persistence:** the current deployed API health response reports `local-file-store`. Local file storage on serverless hosting is not durable across instances or deployments. Configure and verify managed PostgreSQL persistence before relying on production user data.
+- **AI:** without `OPENAI_API_KEY`, generation uses a deterministic local-template provider. It is intentionally identified as such.
+- **GitHub OAuth:** the beta supports username/token connection flows; full signed-state OAuth completion is not yet represented as production-ready.
+- **Publishing domains:** portfolio preview publishing is available in the beta. Wildcard `*.portforge.dev` publishing requires domain ownership, DNS configuration, and TLS setup.
+- **Billing:** payments are not enabled in the free beta.
+
+See [docs/](docs/) for the [PRD](docs/PRD.md), [architecture](docs/ARCHITECTURE.md), [API](docs/API.md), [database](docs/DATABASE.md), [security](docs/SECURITY.md), [development](docs/DEVELOPMENT.md), [deployment](docs/DEPLOYMENT.md), [environment reference](docs/ENVIRONMENT.md), and [implementation checklist](docs/IMPLEMENTATION.md).
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md), run the checks above, and submit changes through a pull request.
+
+## License
+
+MIT.
