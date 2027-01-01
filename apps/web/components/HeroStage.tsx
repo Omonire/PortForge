@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Image from "next/image";
 
 /**
  * Spatial hero stage — per the 3D UI immersive skill:
@@ -80,20 +81,16 @@ export default function HeroStage() {
 
       {/* The 3D stage */}
       <div ref={stageRef} className="preserve-3d relative will-change-transform">
-        {/* Base layer: the spatial video */}
+        {/* Base layer: the 3D illustration */}
         <div className="overflow-hidden rounded-xl shadow-[0_40px_120px_-30px_rgba(255,255,255,0.25)] ring-1 ring-vline">
-          <video
-            className="aspect-[16/9] h-auto w-full object-cover"
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster="/hero-poster.jpg"
-            aria-label="3D animation of a developer beside a floating portfolio website with code and verified-evidence cards"
-          >
-            <source src="/hero-3d.webm" type="video/webm" />
-            <source src="/hero-3d.mp4" type="video/mp4" />
-          </video>
+          <Image
+            src="/hero-3d.jpg"
+            alt="A developer beside a floating portfolio website with code and verified-evidence cards"
+            width={1200}
+            height={900}
+            priority
+            className="aspect-[4/3] h-auto w-full object-cover"
+          />
         </div>
 
         {/* Layer +70px: verified fact */}
