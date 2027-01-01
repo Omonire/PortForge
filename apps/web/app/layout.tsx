@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "PortForge — AI Portfolio Engineering",
-  description: "Turn your GitHub work into a production-ready portfolio. PortForge analyses your repositories, extracts verifiable evidence, and generates real editable portfolio code.",
+  title: "PortForge — Your work, your professional story",
+  description: "Turn your GitHub repositories into a professional, evidence-backed portfolio. Show the work you have shipped, with every claim grounded in source.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
