@@ -4,10 +4,10 @@ import { useEffect, useRef } from "react";
 import Image from "next/image";
 
 /**
- * Spatial hero stage — per the 3D UI immersive skill:
- * true Z-axis depth, a real perspective vanishing point, and
- * interactive rotation that responds to the pointer with damped physics.
- * Layers pop toward the viewer at different translateZ depths.
+ * Spatial hero stage — fusion edition.
+ * True Z-axis depth with damped-spring pointer tilt. Floating layers are
+ * glass (Edge/Fluent material) carrying GitHub-dark and Supabase-emerald
+ * signals: verified facts, build status, provenance.
  */
 export default function HeroStage() {
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -23,7 +23,6 @@ export default function HeroStage() {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const finePointer = window.matchMedia("(pointer: fine)").matches;
 
-    // Resting tilt (skill pattern: start rotated, straighten on interaction)
     let targetX = 5;
     let targetY = -7;
     let currentX = 5;
@@ -31,7 +30,6 @@ export default function HeroStage() {
     let raf = 0;
 
     const loop = () => {
-      // Damped spring toward target — motion as feedback, not decoration
       currentX += (targetX - currentX) * 0.07;
       currentY += (targetY - currentY) * 0.07;
       stage.style.transform = `rotateX(${currentX.toFixed(2)}deg) rotateY(${currentY.toFixed(2)}deg)`;
@@ -67,22 +65,18 @@ export default function HeroStage() {
 
   return (
     <div ref={sceneRef} className="scene relative mx-auto mt-16 max-w-5xl" aria-label="Interactive 3D scene: a developer beside a floating portfolio website">
-      {/* Oversized watermark word, pushed deep into the scene */}
       <div
         ref={watermarkRef}
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-10 select-none text-center text-[19vw] font-black leading-none tracking-tighter text-white/[0.05] lg:text-[11rem]"
+        className="pointer-events-none absolute inset-x-0 -top-10 select-none text-center font-display text-[19vw] font-bold leading-none tracking-tighter text-white/[0.05] lg:text-[11rem]"
       >
         FORGE
       </div>
 
-      {/* Perspective grid floor */}
       <div aria-hidden="true" className="grid-floor" />
 
-      {/* The 3D stage */}
       <div ref={stageRef} className="preserve-3d relative will-change-transform">
-        {/* Base layer: the 3D illustration */}
-        <div className="overflow-hidden rounded-xl shadow-[0_40px_120px_-30px_rgba(255,255,255,0.25)] ring-1 ring-vline">
+        <div className="fusion-ring overflow-hidden rounded-2xl shadow-[0_50px_140px_-30px_rgba(46,124,246,0.45)]">
           <Image
             src="/hero-3d.jpg"
             alt="A developer beside a floating portfolio website with code and verified-evidence cards"
@@ -93,29 +87,33 @@ export default function HeroStage() {
           />
         </div>
 
-        {/* Layer +70px: verified fact */}
+        {/* Layer +70px: verified fact — Supabase emerald on glass */}
         <div className="absolute -left-3 top-10 hidden sm:block lg:-left-10" style={{ transform: "translateZ(70px)" }}>
-          <div className="hero-float rounded-lg border border-vline bg-panel/95 px-4 py-3 shadow-2xl">
+          <div className="hero-float glass rounded-2xl px-4 py-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
-              <span className="text-vcyan" aria-hidden="true">✓</span> Verified fact
+              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-semerald text-[10px] font-bold text-black" aria-hidden="true">✓</span>
+              Verified fact
             </p>
-            <p className="mt-0.5 text-xs text-vgray">“42 GitHub stars” — from repo metadata</p>
+            <p className="mt-0.5 font-mono text-[11px] text-white/60">“42 GitHub stars” — repo metadata</p>
           </div>
         </div>
 
-        {/* Layer +50px: build status */}
+        {/* Layer +50px: build status — GitHub Actions green */}
         <div className="absolute -right-3 bottom-12 hidden sm:block lg:-right-10" style={{ transform: "translateZ(50px)" }}>
-          <div className="hero-float-late rounded-lg border border-vline bg-panel/95 px-4 py-3 shadow-2xl">
-            <p className="text-xs font-semibold text-white">Build succeeded</p>
-            <p className="mt-0.5 font-mono text-[11px] text-vgray">index.html · styles.css · script.js</p>
+          <div className="hero-float-late glass rounded-2xl px-4 py-3">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
+              <span className="pulse-dot inline-block h-1.5 w-1.5 rounded-full bg-ghgreen" aria-hidden="true" />
+              Build succeeded
+            </p>
+            <p className="mt-0.5 font-mono text-[11px] text-white/60">index.html · styles.css · script.js</p>
           </div>
         </div>
 
         {/* Layer +95px: provenance chip, closest to camera */}
         <div className="absolute -top-4 right-10 hidden lg:block" style={{ transform: "translateZ(95px)" }}>
-          <div className="hero-float flex items-center gap-2 rounded-md border border-vline bg-white px-4 py-2 shadow-xl" style={{ animationDelay: "1.2s" }}>
-            <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-black" aria-hidden="true" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-black">README → verified</span>
+          <div className="hero-float glass flex items-center gap-2 rounded-full px-4 py-2" style={{ animationDelay: "1.2s" }}>
+            <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-semerald" aria-hidden="true" />
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-white">README → verified</span>
           </div>
         </div>
       </div>

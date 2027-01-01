@@ -105,3 +105,71 @@ body { background: var(--canvas); color: var(--ink); font-family: Inter, system-
   background-clip: text;
   color: transparent;
 }
+
+/* --- Fusion system: Edge aurora, Google clarity, glass, GitHub code --- */
+@keyframes aurora-drift {
+  0%, 100% { transform: translate3d(0,0,0) scale(1); }
+  33% { transform: translate3d(60px,-40px,0) scale(1.12); }
+  66% { transform: translate3d(-50px,30px,0) scale(0.95); }
+}
+.aurora-blob { animation: aurora-drift 18s ease-in-out infinite; will-change: transform; }
+.aurora-blob-late { animation: aurora-drift 24s ease-in-out -8s infinite; will-change: transform; }
+@media (prefers-reduced-motion: reduce) { .aurora-blob, .aurora-blob-late { animation: none; } }
+
+.glass {
+  background: linear-gradient(160deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.12);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 24px 60px -24px rgba(0,0,0,.7);
+}
+.glass-soft {
+  background: rgba(255,255,255,.045);
+  border: 1px solid rgba(255,255,255,.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.fusion-gradient {
+  background: linear-gradient(92deg, #4285F4 0%, #2E7CF6 22%, #00C2A8 52%, #3ECF8E 74%, #7C5CFF 105%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.fusion-bar {
+  background: linear-gradient(92deg, #4285F4, #00C2A8 45%, #3ECF8E 70%, #7C5CFF);
+}
+.fusion-ring {
+  position: relative;
+}
+.fusion-ring::before {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; padding: 1px;
+  background: linear-gradient(140deg, rgba(66,133,244,.7), rgba(0,194,168,.5) 40%, rgba(62,207,142,.6) 70%, rgba(124,92,255,.6));
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes shine-sweep {
+  from { transform: translateX(-120%) skewX(-18deg); }
+  to { transform: translateX(240%) skewX(-18deg); }
+}
+.shine { position: relative; overflow: hidden; }
+.shine::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent);
+  animation: shine-sweep 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .shine::after { animation: none; } }
+
+@keyframes dash-flow { to { stroke-dashoffset: -24; } }
+.flow-line { stroke-dasharray: 6 6; animation: dash-flow 1.2s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .flow-line { animation: none; } }
+
+/* GitHub-dark code surface */
+.gh-code { background: #0D1117; }
+.tok-tag { color: #7EE787; } .tok-attr { color: #79C0FF; } .tok-str { color: #A5D6FF; }
+.tok-kw { color: #FF7B72; } .tok-fn { color: #D2A8FF; } .tok-dim { color: #8B949E; }
+.tok-num { color: #79C0FF; } .tok-pink { color: #FFAB70; }
