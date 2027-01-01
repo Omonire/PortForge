@@ -59,3 +59,33 @@ body { background: var(--canvas); color: var(--ink); font-family: Inter, system-
 @media (prefers-reduced-motion: reduce) {
   .marquee-track, .rise, .pulse-dot { animation: none; }
 }
+
+/* --- Immersive 3D stage (3D UI skill: perspective + preserve-3d) --- */
+.scene { perspective: 1200px; perspective-origin: 50% 40%; }
+.preserve-3d { transform-style: preserve-3d; }
+.grid-floor {
+  position: absolute;
+  left: -10%; right: -10%; bottom: -46%;
+  height: 62%;
+  background-image:
+    linear-gradient(rgba(127,176,255,.20) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(127,176,255,.20) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: rotateX(68deg);
+  transform-origin: top center;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black 28%, transparent 92%);
+  mask-image: linear-gradient(to bottom, transparent, black 28%, transparent 92%);
+  pointer-events: none;
+}
+
+/* --- Scroll reveal: settle from depth with spatial continuity --- */
+.reveal {
+  opacity: 0;
+  transform: perspective(1000px) rotateX(7deg) translateY(30px);
+  transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1);
+  will-change: transform, opacity;
+}
+.reveal.is-visible { opacity: 1; transform: perspective(1000px) rotateX(0deg) translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
