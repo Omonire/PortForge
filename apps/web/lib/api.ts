@@ -1,4 +1,11 @@
-export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+// API resolution order: explicit env -> same-origin (Vercel rewrites proxy /api to the
+// API service) -> local dev. On Vercel the web project rewrites /api/* and /preview/*
+// to portforge-api.vercel.app, so same-origin works with zero config per deployment.
+export const API_URL =
+  process.env.NEXT_PUBLIC_API_URL ??
+  (typeof window !== "undefined" && window.location.hostname.endsWith("vercel.app")
+    ? window.location.origin
+    : "http://localhost:4000");
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

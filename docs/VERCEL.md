@@ -46,3 +46,13 @@ Until then, treat Vercel deploys as demo-grade for persistence, production-grade
 ## Local development is unchanged
 
 `npm run dev:api` and `npm run dev:web` behave exactly as before; `apps/api/api/index.ts` is only used by Vercel. The root `vercel.json` is provided for anyone who prefers a single-project deploy with the API function at `/api` on the same domain (requires moving the web app to the root — not the recommended layout).
+
+## Deploy both services simultaneously (recommended)
+
+Two committed automations deploy API + Web **in parallel** and keep them connected:
+
+**Option A — GitHub Actions (one push deploys both):** `.github/workflows/deploy-vercel.yml` runs a parallel matrix — one job builds/deploys `apps/api`, another builds/deploys `apps/web` at the same time. One-time setup: create both Vercel projects (`portforge-api`, `portforge-web`), run `vercel link` in each app folder locally to get their project IDs, then add four repo secrets under GitHub → Settings → Secrets → Actions: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_API_PROJECT_ID`, `VERCEL_WEB_PROJECT_ID`. After that, every push to `main` deploys both services simultaneously, and the web app connects to the API through its `/api` + `/preview` rewrites.
+
+**Option B — Local CLI (one command deploys both):** after `npm i -g vercel`, `vercel login`, and `vercel link` in each app folder, run `./scripts/deploy-vercel.sh` — it deploys both services concurrently and prints both live URLs. Use `./scripts/deploy-vercel.sh preview` for preview deployments.
+
+Connection model: the browser only talks to the web origin. `apps/web/vercel.json` rewrites `/api/*` and `/preview/*` to `https://portforge-api.vercel.app`, and the web app's API client resolves the API base as explicit `NEXT_PUBLIC_API_URL` → same-origin on `*.vercel.app` → `http://localhost:4000` locally, so the two services stay connected with no per-deploy URL juggling. If you rename the API project, update the rewrite destination in `apps/web/vercel.json`.
