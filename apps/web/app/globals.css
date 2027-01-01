@@ -68,8 +68,8 @@ body { background: var(--canvas); color: var(--ink); font-family: Inter, system-
   left: -10%; right: -10%; bottom: -46%;
   height: 62%;
   background-image:
-    linear-gradient(rgba(127,176,255,.20) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(127,176,255,.20) 1px, transparent 1px);
+    linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px);
   background-size: 56px 56px;
   transform: rotateX(68deg);
   transform-origin: top center;
@@ -88,4 +88,20 @@ body { background: var(--canvas); color: var(--ink); font-family: Inter, system-
 .reveal.is-visible { opacity: 1; transform: perspective(1000px) rotateX(0deg) translateY(0); }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
+}
+
+/* --- Vercel-system blueprint grid + wordmark --- */
+.blueprint {
+  background-image:
+    linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px);
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse 90% 70% at 50% 0%, black 30%, transparent 75%);
+}
+.wordmark-gradient {
+  background: linear-gradient(180deg, #fff 0%, rgba(255,255,255,.55) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

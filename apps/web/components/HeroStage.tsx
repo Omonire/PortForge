@@ -81,7 +81,7 @@ export default function HeroStage() {
       {/* The 3D stage */}
       <div ref={stageRef} className="preserve-3d relative will-change-transform">
         {/* Base layer: the spatial video */}
-        <div className="overflow-hidden rounded-[2rem] shadow-[0_50px_120px_-20px_rgba(23,105,224,0.45)] ring-1 ring-white/20">
+        <div className="overflow-hidden rounded-xl shadow-[0_40px_120px_-30px_rgba(255,255,255,0.25)] ring-1 ring-vline">
           <video
             className="aspect-[16/9] h-auto w-full object-cover"
             autoPlay
@@ -96,29 +96,29 @@ export default function HeroStage() {
           </video>
         </div>
 
-        {/* Layer +70px: verified fact (glass — floating control only) */}
+        {/* Layer +70px: verified fact */}
         <div className="absolute -left-3 top-10 hidden sm:block lg:-left-10" style={{ transform: "translateZ(70px)" }}>
-          <div className="hero-float rounded-2xl border border-white/20 bg-night2/80 px-4 py-3 shadow-2xl backdrop-blur-md">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-white">
-              <span className="text-success" aria-hidden="true">✓</span> Verified fact
+          <div className="hero-float rounded-lg border border-vline bg-panel/95 px-4 py-3 shadow-2xl">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-white">
+              <span className="text-vcyan" aria-hidden="true">✓</span> Verified fact
             </p>
-            <p className="mt-0.5 text-xs text-white/65">“42 GitHub stars” — from repo metadata</p>
+            <p className="mt-0.5 text-xs text-vgray">“42 GitHub stars” — from repo metadata</p>
           </div>
         </div>
 
         {/* Layer +50px: build status */}
         <div className="absolute -right-3 bottom-12 hidden sm:block lg:-right-10" style={{ transform: "translateZ(50px)" }}>
-          <div className="hero-float-late rounded-2xl border border-white/20 bg-night2/80 px-4 py-3 shadow-2xl backdrop-blur-md">
-            <p className="text-xs font-bold text-white">Build succeeded</p>
-            <p className="mt-0.5 font-mono text-[11px] text-white/65">index.html · styles.css · script.js</p>
+          <div className="hero-float-late rounded-lg border border-vline bg-panel/95 px-4 py-3 shadow-2xl">
+            <p className="text-xs font-semibold text-white">Build succeeded</p>
+            <p className="mt-0.5 font-mono text-[11px] text-vgray">index.html · styles.css · script.js</p>
           </div>
         </div>
 
         {/* Layer +95px: provenance chip, closest to camera */}
         <div className="absolute -top-4 right-10 hidden lg:block" style={{ transform: "translateZ(95px)" }}>
-          <div className="hero-float flex items-center gap-2 rounded-full border border-ice/40 bg-primary/90 px-4 py-2 shadow-xl" style={{ animationDelay: "1.2s" }}>
-            <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-white" aria-hidden="true" />
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-white">README → verified</span>
+          <div className="hero-float flex items-center gap-2 rounded-md border border-vline bg-white px-4 py-2 shadow-xl" style={{ animationDelay: "1.2s" }}>
+            <span className="pulse-dot inline-block h-2 w-2 rounded-full bg-black" aria-hidden="true" />
+            <span className="font-mono text-[11px] font-semibold uppercase tracking-widest text-black">README → verified</span>
           </div>
         </div>
       </div>
